@@ -138,8 +138,10 @@ local function add_effect(e)
     end
     -- The script's params:bang() ran before these existed; push them now so
     -- SuperCollider matches the menu.
+    -- Skip ids that don't exist yet: fx forks such as vehka/fx add the slot
+    -- param later, in their own rack group, and bang it there.
     for _, id in ipairs(ids) do
-        params:lookup_param(id):bang()
+        if params.lookup[id] then params:lookup_param(id):bang() end
     end
 end
 
