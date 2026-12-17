@@ -35,6 +35,17 @@ local function exists(path)
     return f ~= nil
 end
 
+-- where install.sh puts them, and the ones the effects play
+local INSTALL_DIR = os.getenv("HOME") .. "/.local/share/SuperCollider/Extensions/mi-UGens"
+local USED = { "MiBeads", "MiClouds", "MiVerb", "MiRipples", "MiMu", "MiWarps", "MiRings" }
+
+local function in_place()
+    for _, ugen in ipairs(USED) do
+        if not exists(INSTALL_DIR .. "/" .. ugen .. ".so") then return false end
+    end
+    return true
+end
+
 local function deps(check)
     local D = require(MOD .. "/lib/deps")
     local d = D.new { name = MOD, dir = N.DIR }
@@ -63,9 +74,20 @@ local function deps(check)
     return d
 end
 
--- always opens the screen, so it also serves as "update"
+-- Always opens the screen, so it also serves as "update". norns-deps calls the
+-- check twice: when it plans the install (report missing, so the install runs
+-- even over a copy already in place) and after the last step (report what is
+-- really there, or a good install counts as failed and is never recorded).
 function N.install(done)
-    deps(function() return false end):ensure({ ID }, { on_done = function(ok, _, _, restart) done(ok, restart) end })
+    local planned = false
+    local function check()
+        if not planned then
+            planned = true
+            return false
+        end
+        return in_place()
+    end
+    deps(check):ensure({ ID }, { on_done = function(ok, _, _, restart) done(ok, restart) end })
 end
 
 -- the manifest is there only while it lists something
